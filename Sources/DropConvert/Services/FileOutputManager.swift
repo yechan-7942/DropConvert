@@ -3,6 +3,7 @@ import Foundation
 struct FileOutputManager {
     func outputURL(for input: URL, format: SupportedFormat, directory: URL) throws -> URL {
         let baseName = input.deletingPathExtension().lastPathComponent
+            + (format == .transparentPNG ? "-누끼" : "")
         let initial = directory.appendingPathComponent("\(baseName).\(format.fileExtension)")
         if !FileManager.default.fileExists(atPath: initial.path) {
             return initial

@@ -2,7 +2,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 enum SupportedFormat: String, CaseIterable, Identifiable, Sendable {
-    case pdf, png, jpeg, docx, hwp
+    case pdf, png, jpeg, docx, hwp, transparentPNG
 
     var id: String { rawValue }
     var displayName: String {
@@ -12,13 +12,20 @@ enum SupportedFormat: String, CaseIterable, Identifiable, Sendable {
         case .jpeg: "JPG"
         case .docx: "Word (.docx)"
         case .hwp: "한글 (.hwp)"
+        case .transparentPNG: "배경 제거 (PNG)"
         }
     }
-    var fileExtension: String { rawValue == "jpeg" ? "jpg" : rawValue }
+    var fileExtension: String {
+        switch self {
+        case .jpeg: "jpg"
+        case .transparentPNG: "png"
+        default: rawValue
+        }
+    }
     var contentType: UTType {
         switch self {
         case .pdf: .pdf
-        case .png: .png
+        case .png, .transparentPNG: .png
         case .jpeg: .jpeg
         case .docx: UTType(filenameExtension: "docx") ?? .data
         case .hwp: UTType(filenameExtension: "hwp") ?? .data

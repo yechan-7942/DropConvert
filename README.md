@@ -7,20 +7,20 @@
 파일을 선택하거나 끌어다 놓고 출력 형식을 고르면 원본 옆에 결과를 저장합니다.
 원본은 수정하지 않고, 같은 이름의 결과가 있으면 번호를 붙입니다.
 
-[**베타 다운로드**](https://github.com/yechan-7942/DropConvert/releases/tag/v0.1.0-beta) · [오류 제보](https://github.com/yechan-7942/DropConvert/issues/new/choose)
+[**베타 다운로드**](https://github.com/yechan-7942/DropConvert/releases/tag/v0.1.1-beta) · [오류 제보](https://github.com/yechan-7942/DropConvert/issues/new/choose)
 
 ![파일 선택 → 출력 형식 선택 → 결과 확인](docs/assets/usage.gif)
 
 실제 SwiftUI 화면 구성으로 재현한 사용 흐름 예시입니다. GIF에는 합성 문서 이름을 사용했습니다.
 
-> **v0.1.0-beta · Apple Silicon용 테스트 빌드**
+> **v0.1.1-beta · Apple Silicon용 테스트 빌드**
 >
 > 개발용 로컬 서명이며 **Apple Developer ID 서명·공증은 적용하지 않았습니다.** macOS가 실행을 차단할 수 있습니다.
 > 다른 Mac과 Intel Mac의 설치·실행은 아직 검증하지 않았습니다. HWP 변환의 복잡한 서식은 원본과 달라질 수 있습니다.
 
 ## 설치와 사용
 
-1. [Releases](https://github.com/yechan-7942/DropConvert/releases/tag/v0.1.0-beta)에서 `DropConvert-0.1.0-beta-arm64.dmg`를 받습니다.
+1. [Releases](https://github.com/yechan-7942/DropConvert/releases/tag/v0.1.1-beta)에서 `DropConvert-0.1.1-beta-arm64.dmg`를 받습니다.
 2. DMG 안의 **DropConvert.app**을 **Applications**로 드래그한 뒤 실행합니다.
 3. 메뉴 막대의 양방향 화살표 아이콘을 눌러 파일을 선택하거나 끌어다 놓습니다.
 4. 출력 형식을 고르고 **변환하기**를 누릅니다. 완료 후 **Finder에서 열기**로 결과를 확인합니다.
@@ -43,9 +43,14 @@ macOS 승인이 필요하면 **로그인 항목 설정 열기**에서 상태를 
 | PDF | PNG, JPG | **첫 페이지만** 이미지로 저장 |
 | PNG, JPG, HEIC, TIFF, BMP | PDF | 이미지를 PDF 한 페이지로 저장 |
 | PNG, JPG, HEIC, TIFF, BMP | PNG, JPG | 같은 형식은 출력 목록에서 제외 |
+| PNG, JPG, HEIC, TIFF, BMP | 배경 제거 (PNG) | macOS 14 이상, Mac 내부에서 처리 |
 | Word `.docx` | PDF | 문서 도구 설치 필요 |
 | HWP 5 `.hwp` | Word `.docx`, PDF | **베타**, 문서 도구 설치 필요 |
 | Word `.docx` | HWP 5 `.hwp` | **베타**, 원문 글자 보존 검사 후 저장 |
+
+사진을 넣고 **배경 제거 (PNG)** → **변환하기**를 선택하면 원본 옆에 `사진이름-누끼.png`로 저장합니다.
+원본은 보존하며, 같은 이름이 있으면 번호를 붙입니다. 이미지 크기를 유지하고 감지된 피사체들을 함께 남깁니다.
+머리카락·유리·배경과 비슷한 색상의 피사체는 가장자리가 부정확할 수 있습니다.
 
 한 번에 한 파일을 처리합니다. OCR, PDF → Word, HWPX, HWP 3, PPT·Excel 변환은 제공하지 않습니다.
 암호·배포용 보호 문서도 지원 대상으로 삼지 않습니다.
@@ -111,7 +116,7 @@ sh Scripts/package-dmg.sh
 
 `dist/`에 앱과 DMG를 생성합니다. Apple Developer ID 서명·공증을 수행하는 스크립트는 아닙니다.
 
-베타 준비 시 자동 검사 **19개 통과, 외부 HWP 예제를 지정해야 하는 검사 1개 생략**을 확인했습니다.
+배경 제거 추가 후 자동 검사 **23개 통과, 외부 HWP 예제를 지정해야 하는 검사 1개 생략**을 확인했습니다.
 엔진이 없는 환경에서는 해당 통합 검사도 생략됩니다.
 기존 도구와 분리한 설치 폴더에서 설치·변환·재설치를 검사했고, 앱의 설치 버튼과 첫 PDF 변환도 직접 확인했습니다.
 Filee가 내부적으로 발견한 기존 시스템 도구를 사용할 수 있으므로, 이 검사가 실제 새 Mac 테스트를 대체하지는 않습니다.
@@ -121,6 +126,15 @@ Filee가 내부적으로 발견한 기존 시스템 도구를 사용할 수 있�
 ```sh
 DROPCONVERT_HWP_SAMPLE='/absolute/path/sample.hwp' swift test --filter HWPConversionTests
 ```
+
+실제 사진으로 배경 제거·투명도·피사체 보존·EXIF 회전을 검사하려면 다음을 실행합니다(macOS 14 이상).
+사진 경로를 지정하지 않으면 해당 통합 검사만 생략합니다.
+
+```sh
+DROPCONVERT_BACKGROUND_TEST_IMAGE='/absolute/path/photo.jpg' swift test --filter BackgroundRemovalTests
+```
+
+배경 제거는 [Apple Vision](https://developer.apple.com/documentation/vision/vngenerateforegroundinstancemaskrequest)을 사용합니다.
 
 핵심 코드는 `Sources/DropConvert`에 있습니다. 형식 감지·지원 형식 판단·변환 실행·출력 파일 관리를 분리하고,
 별도 설치 서비스가 다운로드와 설치 검증을 담당합니다. `Tests/DropConvertTests/Fixtures`에는 합성 검증 문서만 포함합니다.

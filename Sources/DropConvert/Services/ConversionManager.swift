@@ -46,6 +46,9 @@ struct ConversionManager {
                 )
             }
             try FileManager.default.moveItem(at: generated, to: output)
+        } else if request.outputFormat == .transparentPNG {
+            try BackgroundRemover().convert(input: request.input.url, output: output)
+            notice = "배경이 투명한 PNG로 저장했습니다. 머리카락·반투명 물체의 가장자리는 결과를 확인해 주세요."
         } else if request.outputFormat == .pdf,
                   let inputType,
                   !inputType.conforms(to: .pdf) {

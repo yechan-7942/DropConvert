@@ -16,7 +16,9 @@ struct ConversionRegistry {
         if type.conforms(to: .png) || type.conforms(to: .jpeg) ||
             type.conforms(to: .heic) || type.conforms(to: .tiff) ||
             type.conforms(to: .bmp) {
-            return [.pdf, .png, .jpeg].filter { $0.contentType != type }
+            var formats: [SupportedFormat] = [.pdf, .png, .jpeg].filter { $0.contentType != type }
+            if #available(macOS 14.0, *) { formats.append(.transparentPNG) }
+            return formats
         }
         return []
     }

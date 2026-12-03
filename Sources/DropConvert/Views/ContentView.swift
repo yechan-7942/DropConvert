@@ -31,6 +31,11 @@ struct ContentView: View {
                 if !viewModel.availableFormats.isEmpty {
                     formatPicker
                 }
+                if viewModel.selectedFormat == .transparentPNG {
+                    Text("사진을 업로드하지 않고 Mac에서 배경을 제거합니다. 원본 옆에 투명 PNG로 저장합니다.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if (viewModel.files.first?.isWord == true || viewModel.files.first?.isHWP == true),
                    !HWPExportConverter.isAvailable {
                     Button("필요한 문서 변환 기능 설치") { configureEngines() }
@@ -90,7 +95,7 @@ struct ContentView: View {
             }
             .labelsHidden()
             .disabled(viewModel.isConverting)
-            .frame(width: 150)
+            .frame(width: 180)
         }
     }
 
