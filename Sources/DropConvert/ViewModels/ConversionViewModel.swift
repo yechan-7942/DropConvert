@@ -13,6 +13,12 @@ final class ConversionViewModel: ObservableObject {
 
     private let detector = FileTypeDetector()
     private let registry = ConversionRegistry()
+    private let defaults: UserDefaults
+    private static let lastOutputFormatKey = "lastSuccessfulOutputFormat"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     var availableFormats: [SupportedFormat] {
         Array(Set(files.flatMap { registry.outputFormats(for: $0) }))
@@ -24,8 +30,10 @@ final class ConversionViewModel: ObservableObject {
         let newFiles = Array(urls.filter { $0.isFileURL }.prefix(1).map(detector.inputFile(from:)))
         files = newFiles
         lastResult = nil
-        if let format = availableFormats.first {
-            selectedFormat = format
+        let formats = availableFormats
+        if let fallback = formats.first {
+            let savedFormat = defaults.string(forKey: Self.lastOutputFormatKey)
+            selectedFormat = formats.first { $0.rawValue == savedFormat } ?? fallback
             statusMessage = "\(files.count)개 파일을 감지했습니다. 출력 형식을 선택하세요."
         } else {
             if files.first?.isHWP == true, !HWPConverter.isAvailable {
@@ -55,7 +63,7 @@ final class ConversionViewModel: ObservableObject {
         add(urls: files.map(\.url))
     }
 
-    func convert() {
+    func convert() async {
         guard !isConverting, let file = files.first, availableFormats.contains(selectedFormat) else { return }
         isConverting = true
         errorMessage = nil
@@ -65,22 +73,21 @@ final class ConversionViewModel: ObservableObject {
             input: file, outputFormat: selectedFormat,
             outputDirectory: file.url.deletingLastPathComponent()
         )
-        Task {
-            defer { isConverting = false }
-            do {
-                let result = try await Task.detached(priority: .userInitiated) {
-                    try ConversionManager().convert(request)
-                }.value
-                lastResult = result
-                statusMessage = "변환 완료: \(result.output.lastPathComponent)"
-                    + (request.outputFormat == .hwp ? "\n원문 글자 보존 검사 통과. 글꼴·표·쪽 배치는 결과를 확인해 주세요."
-                       : (file.isHWP ? "\n원본과 표·수식·쪽 배치를 비교해 주세요." : ""))
-                if let notice = result.notice { statusMessage += "\n" + notice }
-                files.removeAll()
-            } catch {
-                errorMessage = error.localizedDescription
-                statusMessage = "변환하지 못했습니다."
-            }
+        defer { isConverting = false }
+        do {
+            let result = try await Task.detached(priority: .userInitiated) {
+                try ConversionManager().convert(request)
+            }.value
+            defaults.set(request.outputFormat.rawValue, forKey: Self.lastOutputFormatKey)
+            lastResult = result
+            statusMessage = "변환 완료: \(result.output.lastPathComponent)"
+                + (request.outputFormat == .hwp ? "\n원문 글자 보존 검사 통과. 글꼴·표·쪽 배치는 결과를 확인해 주세요."
+                   : (file.isHWP ? "\n원본과 표·수식·쪽 배치를 비교해 주세요." : ""))
+            if let notice = result.notice { statusMessage += "\n" + notice }
+            files.removeAll()
+        } catch {
+            errorMessage = error.localizedDescription
+            statusMessage = "변환하지 못했습니다."
         }
     }
 

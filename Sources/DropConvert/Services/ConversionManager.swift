@@ -10,11 +10,10 @@ struct ConversionManager {
         guard ConversionRegistry().outputFormats(for: request.input).contains(request.outputFormat) else {
             throw ConversionError.unsupportedConversion
         }
-        let output = try outputManager.outputURL(
-            for: request.input.url,
-            format: request.outputFormat,
-            directory: request.outputDirectory
-        )
+        try checkInput(request.input.url)
+        let staging = try outputManager.stagingDirectory(in: request.outputDirectory)
+        defer { try? FileManager.default.removeItem(at: staging) }
+        let staged = staging.appendingPathComponent("result.\(request.outputFormat.fileExtension)")
         let inputType = request.input.detectedType
         var notice: String?
         if request.input.isHWP || request.input.isWord {
@@ -45,21 +44,38 @@ struct ConversionManager {
                     input: request.input.url, outputDirectory: temporaryDirectory
                 )
             }
-            try FileManager.default.moveItem(at: generated, to: output)
+            do {
+                try FileManager.default.moveItem(at: generated, to: staged)
+            } catch where ConversionError.isPermissionError(error) {
+                throw ConversionError.outputPermissionDenied
+            }
         } else if request.outputFormat == .transparentPNG {
-            try BackgroundRemover().convert(input: request.input.url, output: output)
+            try BackgroundRemover().convert(input: request.input.url, output: staged)
             notice = "배경이 투명한 PNG로 저장했습니다. 머리카락·반투명 물체의 가장자리는 결과를 확인해 주세요."
         } else if request.outputFormat == .pdf,
                   let inputType,
                   !inputType.conforms(to: .pdf) {
-            try pdfConverter.convertImagesToPDF(inputs: [request.input.url], output: output)
+            try pdfConverter.convertImagesToPDF(inputs: [request.input.url], output: staged)
         } else if let inputType, inputType.conforms(to: .pdf) {
-            try pdfConverter.convertPDF(input: request.input.url, output: output, format: request.outputFormat)
+            try pdfConverter.convertPDF(input: request.input.url, output: staged, format: request.outputFormat)
         } else if inputType?.conforms(to: .image) == true {
-            try imageConverter.convert(input: request.input.url, output: output, format: request.outputFormat)
+            try imageConverter.convert(input: request.input.url, output: staged, format: request.outputFormat)
         } else {
             throw ConversionError.unsupportedConversion
         }
+        let output = try outputManager.publish(staged, for: request)
         return ConversionResult(input: request.input.url, output: output, notice: notice)
+    }
+
+    private func checkInput(_ input: URL) throws {
+        do {
+            guard try input.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey])
+                .isRegularFile == true else {
+                throw ConversionError.unsupportedInput
+            }
+            try FileHandle(forReadingFrom: input).close()
+        } catch where ConversionError.isPermissionError(error) {
+            throw ConversionError.inputPermissionDenied
+        }
     }
 }

@@ -28,7 +28,7 @@ struct PDFConverter {
         for (index, input) in inputs.enumerated() {
             guard let image = NSImage(contentsOf: input),
                   let page = PDFPage(image: image) else {
-                throw ConversionError.conversionFailed("이미지를 PDF 페이지로 변환할 수 없습니다.")
+                throw ConversionError.conversionFailed("이미지를 PDF 페이지로 읽을 수 없습니다. 파일이 손상되었는지 확인해 주세요.")
             }
             document.insert(page, at: index)
         }

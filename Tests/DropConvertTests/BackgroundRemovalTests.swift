@@ -25,8 +25,15 @@ final class BackgroundRemovalTests: XCTestCase {
         let existing = directory.appendingPathComponent("사진-누끼.png")
         try Data("original".utf8).write(to: input)
         try Data("existing".utf8).write(to: existing)
-        let output = try FileOutputManager().outputURL(for: input, format: .transparentPNG, directory: directory)
+        let staged = directory.appendingPathComponent("staged.png")
+        let result = Data("cutout".utf8)
+        try result.write(to: staged)
+        let output = try FileOutputManager().publish(staged, for: ConversionRequest(
+            input: InputFile(url: input, detectedType: .png), outputFormat: .transparentPNG,
+            outputDirectory: directory
+        ))
         XCTAssertEqual(output.lastPathComponent, "사진-누끼 (2).png")
+        XCTAssertEqual(try Data(contentsOf: output), result)
         XCTAssertEqual(try Data(contentsOf: input), Data("original".utf8))
         XCTAssertEqual(try Data(contentsOf: existing), Data("existing".utf8))
     }

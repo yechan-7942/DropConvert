@@ -65,15 +65,30 @@ struct ConversionResult: Identifiable, Sendable {
 enum ConversionError: LocalizedError {
     case unsupportedInput
     case unsupportedConversion
-    case outputExists(URL)
+    case inputPermissionDenied
+    case outputPermissionDenied
     case conversionFailed(String)
 
     var errorDescription: String? {
         switch self {
         case .unsupportedInput: "지원하지 않는 입력 파일 형식입니다."
         case .unsupportedConversion: "현재 설치된 변환 엔진으로 지원하지 않는 변환입니다."
-        case .outputExists(let url): "출력 파일이 이미 존재합니다: \(url.lastPathComponent)"
+        case .inputPermissionDenied: "원본 파일을 읽을 권한이 없습니다. 파일과 폴더의 접근 권한을 확인해 주세요."
+        case .outputPermissionDenied: "원본 폴더에 결과를 저장할 권한이 없습니다. 쓰기 가능한 폴더에 원본을 복사한 뒤 다시 시도해 주세요."
         case .conversionFailed(let reason): reason
+        }
+    }
+
+    static func isPermissionError(_ error: any Error) -> Bool {
+        let error = error as NSError
+        switch error.domain {
+        case NSCocoaErrorDomain:
+            return [CocoaError.fileReadNoPermission, .fileWriteNoPermission, .fileWriteVolumeReadOnly]
+                .contains(CocoaError.Code(rawValue: error.code))
+        case NSPOSIXErrorDomain:
+            return [Int(EACCES), Int(EPERM), Int(EROFS)].contains(error.code)
+        default:
+            return false
         }
     }
 }

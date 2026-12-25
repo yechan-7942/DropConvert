@@ -30,11 +30,11 @@ struct ContentView: View {
                 }
                 if !viewModel.availableFormats.isEmpty {
                     formatPicker
-                }
-                if viewModel.selectedFormat == .transparentPNG {
-                    Text("사진을 업로드하지 않고 Mac에서 배경을 제거합니다. 원본 옆에 투명 PNG로 저장합니다.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if viewModel.selectedFormat == .transparentPNG {
+                        Text("사진을 업로드하지 않고 Mac에서 배경을 제거합니다. 원본 옆에 투명 PNG로 저장합니다.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 if (viewModel.files.first?.isWord == true || viewModel.files.first?.isHWP == true),
                    !HWPExportConverter.isAvailable {
@@ -104,7 +104,7 @@ struct ContentView: View {
             if viewModel.isConverting {
                 ProgressView("변환 중…")
             } else if !viewModel.files.isEmpty {
-                Button("변환하기") { viewModel.convert() }
+                Button("변환하기") { Task { await viewModel.convert() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return)
                     .disabled(viewModel.files.isEmpty || !viewModel.availableFormats.contains(viewModel.selectedFormat))
